@@ -16,19 +16,16 @@ struct PlayerView: View {
         ScrollView {
             Group {
                 if let sentence = player.currentSentence, player.lessonID == entry.id {
-                    if sideBySide {
-                        HStack(alignment: .top, spacing: 28) {
-                            VStack(spacing: 22) { listening(sentence) }.frame(maxWidth: .infinity)
-                            VStack(spacing: 22) { practice(sentence) }.frame(width: 340)
-                        }
-                        .frame(maxWidth: 1100)
-                    } else {
-                        VStack(spacing: 22) {
-                            listening(sentence)
-                            practice(sentence)
-                        }
-                        .frame(maxWidth: 640)
+                    // One view tree for both arrangements: switching layouts (folding iPhone Duo,
+                    // rotating an iPad) must not reset view state such as the card's revealed face.
+                    let layout = sideBySide
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 28))
+                        : AnyLayout(VStackLayout(spacing: 22))
+                    layout {
+                        VStack(spacing: 22) { listening(sentence) }.frame(maxWidth: .infinity)
+                        VStack(spacing: 22) { practice(sentence) }.frame(width: sideBySide ? 340 : nil)
                     }
+                    .frame(maxWidth: sideBySide ? 1100 : 640)
                 } else {
                     ProgressView().padding(50)
                 }
