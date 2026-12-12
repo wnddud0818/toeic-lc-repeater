@@ -68,7 +68,7 @@ jobs:
           python3 tests/make_fixture.py "$RUNNER_TEMP/contract.lrlesson"
           LCR_TEST_FIXTURE="$RUNNER_TEMP/contract.lrlesson" swift test --package-path ios
       - name: Build iPhone app with the shared sources
-        # main and pull requests build the iPhone app in ios.yml; branch pushes check it here.
+        # Keep this shared-source check on claude/** branches; dedicated iOS CI is manual.
         if: startsWith(github.ref, 'refs/heads/claude/')
         run: |
           set -o pipefail

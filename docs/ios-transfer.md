@@ -48,13 +48,15 @@ bash scripts/build_ios.sh
 
 `dist/LC-Repeater-unsigned.ipa`가 만들어진다. Xcode 프로젝트를 열어 실행할 수도 있다.
 
+배포용 IPA와 SHA-256 체크섬은 Mac에서 `scripts/package-local-ios.sh`로 만들고 GitHub Releases에 별도로 올린다. iOS 버전과 빌드 번호는 `ios/LCRepeater/Info.plist`의 `CFBundleShortVersionString` / `CFBundleVersion`이 기준이다. 생성 프로젝트는 이 plist를 참조하며 별도 번호를 생성하지 않는다. macOS plist, 태그, Actions 실행 번호는 iOS 앱 번호의 기준이 아니다.
+
 ```bash
 open ios/LCRepeater.xcodeproj
 ```
 
 ### GitHub에서 빌드
 
-`.github/workflows/ios.yml`은 관련 브랜치 푸시/PR 및 수동 실행을 지원한다. Actions에서 성공한 실행의 **LC-Repeater-iOS-unsigned** 아티팩트 ZIP을 다운로드하고, 압축을 풀어 IPA를 꺼낸다. 이 ZIP 자체를 Feather에 넣는 것은 아니다.
+`.github/workflows/ios.yml`은 Actions에서 **Run workflow**를 눌러야 실행되며, 푸시·PR·태그에 반응하지 않는다. 기본값은 아티팩트만 생성한다. **LC-Repeater-iOS-unsigned** 아티팩트 ZIP을 다운로드하고, 압축을 풀어 IPA를 꺼낸다. 이 ZIP 자체를 Feather에 넣는 것은 아니다. 호스팅 릴리스가 필요한 예외에는 `main`에서 `publish`를 명시적으로 켠다. 로컬 배포와 같은 버전 규칙과 태그를 사용하며, 동일 태그가 있으면 기존 릴리스를 변경하지 않는다. macOS 최신 릴리스 표시는 바꾸지 않는다.
 
 빌드에는 Apple 로그인·인증서·UDID가 필요하지 않다. 사용자 인증서를 GitHub Secrets나 저장소에 올리지 않는다. 워크플로는 Swift/Python 계약 테스트, 실제 iPhone용 컴파일, 시뮬레이터 컴파일·실행·레슨 가져오기 및 음원 열기를 수행한다. 시뮬레이터 검증은 Python으로 만든 합성 음원을 사용하며, 가져오기용 실행 인자는 Debug 빌드에만 포함된다.
 

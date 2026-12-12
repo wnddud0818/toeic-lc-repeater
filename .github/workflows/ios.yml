@@ -2,27 +2,28 @@ name: Build iOS app and verify lesson transfer
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, 'codex/ios-*']
-    paths: ['ios/**', 'scripts/*ios*', 'export_lesson.py', 'server.py', 'tests/**', '.github/workflows/ios.yml']
-  pull_request:
-    branches: [main]
-    paths: ['ios/**', 'scripts/*ios*', 'export_lesson.py', 'server.py', 'tests/**', '.github/workflows/ios.yml']
+    inputs:
+      publish:
+        description: 'Publish a fallback iOS release from main (default: artifacts only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: ios-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: ios-${{ github.ref }}-${{ inputs.publish }}
   cancel-in-progress: true
 
 jobs:
   build:
     # xcode-27 image ships Xcode 27.1 (iOS 27.1 SDK), required for full-screen iPhone Duo builds.
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Select newest Xcode (27.1+ builds full-screen for iPhone Duo)
         run: |
           set -euo pipefail
@@ -79,7 +80,7 @@ jobs:
           if-no-files-found: error
       - name: Prepare versioned iOS release assets
         id: release_metadata
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: github.ref == 'refs/heads/main' && inputs.publish
         shell: bash
         run: |
           python3 - <<'PY'
@@ -90,9 +91,8 @@ jobs:
               info = plistlib.loads(ipa.read('Payload/LCRepeater.app/Info.plist'))
           version = info['CFBundleShortVersionString']
           build = info['CFBundleVersion']
-          for value in (version, build):
-              if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*', value):
-                  raise SystemExit('Invalid iOS version/build metadata')
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version) or not re.fullmatch(r'[1-9][0-9]*', build):
+              raise SystemExit('Expected MAJOR.MINOR.PATCH and a positive integer build')
           destination = source.with_name(f'LC-Repeater-{version}-build{build}-unsigned.ipa')
           shutil.copyfile(source, destination)
           checksum = destination.with_suffix('.ipa.sha256')
@@ -105,7 +105,7 @@ jobs:
               output.write(f'version={version}\nbuild={build}\nipa={destination}\nchecksum={checksum}\n')
           PY
       - name: Publish iOS IPA to GitHub Releases
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: github.ref == 'refs/heads/main' && inputs.publish
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,8 +117,13 @@ jobs:
           LCR_RELEASE_CHECKSUM: ${{ steps.release_metadata.outputs.checksum }}
         run: |
           set -euo pipefail
-          LCR_RELEASE_TAG="ios-v${LCR_APP_VERSION}-build${LCR_APP_BUILD}-${GITHUB_RUN_NUMBER}"
-          LCR_RELEASE_TITLE="iOS ${LCR_APP_VERSION} (빌드 ${LCR_APP_BUILD} · #${GITHUB_RUN_NUMBER})"
+          LCR_RELEASE_TAG="ios-v${LCR_APP_VERSION}-build${LCR_APP_BUILD}"
+          if gh release view "$LCR_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$LCR_RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::notice::$LCR_RELEASE_TAG already exists; no release or assets were changed."
+            exit 0
+          fi
+          LCR_RELEASE_TITLE="iOS ${LCR_APP_VERSION} (빌드 ${LCR_APP_BUILD} · 호스팅 빌드)"
           LCR_NOTES="$RUNNER_TEMP/ios-release-notes.md"
           test -s dist/LC-Repeater-unsigned.ipa
           test -s dist/LC-Repeater-unsigned.ipa.sha256
@@ -128,7 +133,7 @@ jobs:
 
           - 앱 버전: ${LCR_APP_VERSION}
           - 앱 빌드: ${LCR_APP_BUILD}
-          - 자동 배포 번호: ${GITHUB_RUN_NUMBER}
+
           - Source commit: $GITHUB_SHA
           - Xcode: $LCR_XCODE_VERSION
           - iOS SDK: $LCR_IOS_SDK
@@ -138,28 +143,21 @@ jobs:
           The SHA-256 checksum is attached alongside the IPA.
           Simulator verification runs after publication; see the build link for its results.
           EOF
-          if gh release view "$LCR_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$LCR_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "$LCR_RELEASE_TITLE" --notes-file "$LCR_NOTES"
-            gh release upload "$LCR_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              "$LCR_RELEASE_IPA" "$LCR_RELEASE_CHECKSUM" --clobber
-          else
-            gh release create "$LCR_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" --title "$LCR_RELEASE_TITLE" --latest \
-              --notes-file "$LCR_NOTES" \
-              "$LCR_RELEASE_IPA" "$LCR_RELEASE_CHECKSUM"
-          fi
+          gh release create "$LCR_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "$LCR_RELEASE_TITLE" --latest=false \
+            --notes-file "$LCR_NOTES" \
+            "$LCR_RELEASE_IPA" "$LCR_RELEASE_CHECKSUM"
           printf 'IPA release: %s/%s/releases/tag/%s\n' \
             "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$LCR_RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
       - name: Build and capture iPhone simulator
+        timeout-minutes: 15
         shell: bash
         run: |
           set -euo pipefail
           xcodebuild -project ios/LCRepeater.xcodeproj -scheme LCRepeater \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/ios-simulator CODE_SIGNING_ALLOWED=NO build
-          LCR_SIMULATOR=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for group in d["devices"].values() for x in group if "iPhone" in x["name"]))')
-          xcrun simctl boot "$LCR_SIMULATOR"
+          LCR_SIMULATOR=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for group in d["devices"].values() for x in group if "iPhone" in x["name"] and "Duo" not in x["deviceTypeIdentifier"]))')
           xcrun simctl bootstatus "$LCR_SIMULATOR" -b
           xcrun simctl install "$LCR_SIMULATOR" build/ios-simulator/Build/Products/Debug-iphonesimulator/LCRepeater.app
           LCR_APP_DATA=$(xcrun simctl get_app_container "$LCR_SIMULATOR" com.firstghrn.lcrepeater.ios data)
@@ -202,26 +200,32 @@ jobs:
           sleep 2
           xcrun simctl io "$LCR_SIMULATOR" screenshot dist/ios-local-availability-preview.png
       - name: Capture iPhone Duo simulator (inner display)
+        timeout-minutes: 25
         shell: bash
         run: |
           set -euo pipefail
-          LCR_DUO=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((x["udid"] for group in d["devices"].values() for x in group if "iPhone Duo" in x["name"]), ""))')
+          LCR_DUO_TYPE=com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+          LCR_DUO=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next((x["udid"] for group in d["devices"].values() for x in group if x.get("deviceTypeIdentifier") == sys.argv[1]), ""))' "$LCR_DUO_TYPE")
           if [ -z "$LCR_DUO" ]; then
-            LCR_DUO_TYPE=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print(next((t["identifier"] for t in json.load(sys.stdin)["devicetypes"] if "iPhone Duo" in t["name"]), ""))')
-            LCR_RUNTIME=$(xcrun simctl list runtimes available -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS"]; r.sort(key=lambda x: tuple(map(int, x["version"].split(".")))); print(r[-1]["identifier"] if r else "")')
-            if [ -n "$LCR_DUO_TYPE" ] && [ -n "$LCR_RUNTIME" ]; then
-              LCR_DUO=$(xcrun simctl create "LCR iPhone Duo" "$LCR_DUO_TYPE" "$LCR_RUNTIME" || true)
+            LCR_RUNTIME=$(xcrun simctl list runtimes -j | python3 -c '
+          import json, sys
+          runtimes = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"]
+                      and any(t["identifier"] == sys.argv[1] for t in r.get("supportedDeviceTypes", []))]
+          runtimes.sort(key=lambda r: tuple(map(int, r["version"].split("."))))
+          print(runtimes[-1]["identifier"] if runtimes else "")' "$LCR_DUO_TYPE")
+            if [ -z "$LCR_RUNTIME" ]; then
+              echo "::warning::No compatible iPhone Duo runtime on this runner; skipped Duo preview."
+              exit 0
             fi
+            LCR_DUO=$(xcrun simctl create "LCR iPhone Duo" "$LCR_DUO_TYPE" "$LCR_RUNTIME")
           fi
-          if [ -z "$LCR_DUO" ]; then
-            echo "::warning::No iPhone Duo simulator on this runner; skipped Duo preview."
-            exit 0
-          fi
-          xcrun simctl boot "$LCR_DUO" || true
           xcrun simctl bootstatus "$LCR_DUO" -b
+          # Selecting the inner framebuffer alone can capture a black frame while folded.
+          TMPDIR="$RUNNER_TEMP" bash scripts/duo-hinge/hinge.sh "$LCR_DUO" open
           xcrun simctl install "$LCR_DUO" build/ios-simulator/Build/Products/Debug-iphonesimulator/LCRepeater.app
           LCR_APP_DATA=$(xcrun simctl get_app_container "$LCR_DUO" com.firstghrn.lcrepeater.ios data)
           mkdir -p "$LCR_APP_DATA/Documents"
+          rm -f "$LCR_APP_DATA/Documents/smoke-result.json"
           cp "$RUNNER_TEMP/contract.lrlesson" "$LCR_APP_DATA/Documents/contract.lrlesson"
           xcrun simctl launch "$LCR_DUO" com.firstghrn.lcrepeater.ios --smoke-test
           for LCR_TRY in {1..30}; do
@@ -235,7 +239,14 @@ jobs:
           assert result == {'imported': 1, 'sentences': 2, 'current_sentence': 2, 'error': ''}, result
           print('iPhone Duo simulator import and playback passed')
           PY
-          xcrun simctl io "$LCR_DUO" screenshot dist/ios-duo-player-preview.png
+          # Match the inner LCD dimensions rather than assuming its ID stays 3.
+          LCR_INNER_DISPLAY=$(xcrun simctl io "$LCR_DUO" enumerate | awk '
+            $1 == "Screen" && $2 == "ID:" { id = $3 }
+            /Pixel Size: \{(2007, 2853|2853, 2007)\}/ { print id; count++ }
+            END { if (count != 1) exit 1 }
+          ')
+          sleep 3
+          xcrun simctl io "$LCR_DUO" screenshot --display="$LCR_INNER_DISPLAY" dist/ios-duo-player-preview.png
       - name: Upload simulator previews
         if: ${{ !cancelled() && steps.ipa.outcome == 'success' }}
         uses: actions/upload-artifact@v4

@@ -2,8 +2,6 @@ name: Add app versions to existing iOS releases
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['codex/repair-ios-release-versions']
 
 permissions:
   contents: write
