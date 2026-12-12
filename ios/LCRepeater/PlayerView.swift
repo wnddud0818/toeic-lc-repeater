@@ -92,7 +92,9 @@ struct PlayerView: View {
                 Text(player.phase).font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.trailing)
             }
-            ProgressView(value: player.progress).accessibilityLabel("현재 문장 재생 진행률")
+            ProgressView(value: player.progress)
+                .tint(LessonTheme.mint)
+                .accessibilityLabel("현재 문장 재생 진행률")
         }
 
         HStack(spacing: 22) {
@@ -103,6 +105,8 @@ struct PlayerView: View {
                     .font(.title).frame(width: 64, height: 64)
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.circle)
+            .tint(LessonTheme.violet)
+            .foregroundStyle(.white)
             .accessibilityLabel(player.isPlaying ? "일시정지" : "재생")
             control("다음 문장", symbol: "forward.end.fill",
                     disabled: player.position + 1 >= player.visibleSentences.count) { player.move(1) }
@@ -229,7 +233,7 @@ private struct SentenceCard: View {
                 .font(.caption).foregroundStyle(.secondary)
             }
             .padding(24)
-            .background(face == .korean ? Color.accentColor.opacity(0.09) : Color(.secondarySystemGroupedBackground),
+            .background(face == .korean ? LessonTheme.mint.opacity(0.10) : Color(.secondarySystemGroupedBackground),
                         in: RoundedRectangle(cornerRadius: 22))
         }
         .buttonStyle(.plain)

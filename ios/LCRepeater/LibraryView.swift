@@ -46,6 +46,8 @@ struct LibraryView: View {
                             showingImporter = true
                         }
                         .buttonStyle(.borderedProminent)
+                        .tint(LessonTheme.violet)
+                        .foregroundStyle(.white)
                         .disabled(library.isImporting)
                         Button("레슨 옮기는 방법") { showingHelp = true }
                     }
@@ -57,6 +59,8 @@ struct LibraryView: View {
                     } actions: {
                         Button("모든 레슨 보기") { scopeRaw = LibraryScope.all.rawValue }
                             .buttonStyle(.borderedProminent)
+                            .tint(LessonTheme.violet)
+                            .foregroundStyle(.white)
                         Button("레슨 가져오기") { showingImporter = true }.disabled(library.isImporting)
                     }
                 } else {
