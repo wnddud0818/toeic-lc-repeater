@@ -147,6 +147,7 @@ struct AppHomeView: View {
         Button(action: action) {
             HStack(spacing: 16) {
                 Image(systemName: icon).font(.title2).frame(width: 36)
+                    .foregroundStyle(LessonTheme.mint)
                 VStack(alignment: .leading, spacing: 7) {
                     Text(title).font(.headline)
                     Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
@@ -155,7 +156,7 @@ struct AppHomeView: View {
                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
             }
             .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
+            .background(LessonTheme.accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 20))
             .contentShape(RoundedRectangle(cornerRadius: 20))
         }
         .buttonStyle(.plain)
