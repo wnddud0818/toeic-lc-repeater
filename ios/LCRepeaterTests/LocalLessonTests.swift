@@ -98,6 +98,21 @@ final class LocalLessonTests: XCTestCase {
         XCTAssertTrue(lesson.sentences.allSatisfy { $0.ko.isEmpty })
     }
 
+    func testImportedTranslationPreservesExistingTextAndLiveEdits() throws {
+        var current = sample()
+        current.lang = "ja"
+        current.sentences[0].ko = "기존 번역"
+        current.sentences[1].en = "二つ。"
+        var draft = current
+        draft.sentences[1].ko = "둘"
+        current.sentences[1].start = 1.8
+        XCTAssertEqual(LessonTranslation.pending(in: current), [1])
+        let merged = try LessonTranslation.mergeMissing(from: draft, into: current)
+        XCTAssertEqual(merged.sentences.map(\.ko), ["기존 번역", "둘"])
+        XCTAssertEqual(merged.sentences[1].start, 1.8)
+        XCTAssertTrue(LessonTranslation.pending(in: merged).isEmpty)
+    }
+
     private func sample() -> Lesson {
         .init(id: "local", title: "Local", duration: 3, created: 1, sentences: [
             .init(i: 1, start: 0, end: 1, en: "One.", ko: "", kind: "content"),

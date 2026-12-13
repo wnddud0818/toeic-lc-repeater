@@ -75,8 +75,17 @@ final class RepeaterPlayer: ObservableObject {
         self.timer = timer
     }
 
-    func load(_ entry: LibraryEntry, audioURL: URL, savedSentence: Int?) {
-        if lessonID == entry.id, lesson == entry.lesson { return }
+    /// Returns true only when the audio was successfully reloaded.
+    @discardableResult
+    func load(_ entry: LibraryEntry, audioURL: URL, savedSentence: Int?) -> Bool {
+        if lessonID == entry.id, let current = lesson {
+            if current == entry.lesson { return false }
+            // A completed translation batch should not restart playback.
+            if (try? LessonTranslation.mergeMissing(from: entry.lesson, into: current)) == entry.lesson {
+                lesson = entry.lesson
+                return false
+            }
+        }
         unload()
         do {
             let file = try AVAudioFile(forReading: audioURL, commonFormat: .pcmFormatFloat32, interleaved: false)
@@ -90,8 +99,10 @@ final class RepeaterPlayer: ObservableObject {
             lesson = entry.lesson
             sentenceID = visibleSentences.first(where: { $0.i == savedSentence })?.i ?? visibleSentences.first?.i
             updateNowPlaying()
+            return true
         } catch {
             self.error = "음원을 열지 못했어요: \(error.localizedDescription)"
+            return false
         }
     }
 

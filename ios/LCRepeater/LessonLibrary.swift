@@ -15,6 +15,21 @@ final class LessonLibrary: ObservableObject {
     @Published private(set) var folders: [LessonFolder] = []
     @Published private(set) var isImporting = false
     @Published var error: String?
+    @Published private(set) var translationQueue: [UUID] = []
+
+    func enqueueTranslation(_ id: UUID) {
+        guard let entry = entry(for: id), !LessonTranslation.pending(in: entry.lesson).isEmpty,
+              !translationQueue.contains(id) else { return }
+        if #available(iOS 18, *) {
+            translationQueue.append(id)
+        } else {
+            error = "레슨을 저장했어요. 자동 번역은 iOS 18 이상에서 지원해요. 지금은 원문으로 학습할 수 있어요."
+        }
+    }
+
+    func finishTranslation(_ id: UUID) {
+        translationQueue.removeAll { $0 == id }
+    }
     private let root: URL
     private var foldersURL: URL { root.appendingPathComponent("folders.json") }
 
@@ -116,6 +131,7 @@ final class LessonLibrary: ObservableObject {
             try JSONEncoder().encode(entry).write(to: staging.appendingPathComponent("entry.json"), options: .atomic)
             try FileManager.default.moveItem(at: staging, to: root.appendingPathComponent(id.uuidString))
             entries.insert(entry, at: 0)
+            enqueueTranslation(id)
         } catch {
             self.error = "가져오지 못했어요: \(error.localizedDescription)"
         }
@@ -209,6 +225,7 @@ final class LessonLibrary: ObservableObject {
     func delete(_ id: UUID) {
         do {
             try FileManager.default.removeItem(at: root.appendingPathComponent(id.uuidString))
+            finishTranslation(id)
             entries.removeAll { $0.id == id }
             UserDefaults.standard.removeObject(forKey: "sentence." + id.uuidString)
         } catch {

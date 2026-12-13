@@ -88,12 +88,17 @@ let setupSkipped = false;  // 모델 없이 이미 처리한 음원만 보겠다
 async function route() {
   if (cleanup) { cleanup(); cleanup = null; }
   window.scrollTo(0, 0);
-  const m = location.hash.match(/^#\/l\/([\w-]+)/);
-  if (m) { showLesson(m[1]); return; }
-  if (!setup || !setup.model.ready) {
-    try { setup = await api('/api/setup'); } catch (e) { setup = null; }
-    if (setup && !setup.model.ready && !setupSkipped) { showSetup(); return; }
+  const hash = location.hash;
+  const m = hash.match(/^#\/l\/([\w-]+)/);
+  if (!setup || (!m && !setup.model.ready)) {
+    let alive = true;
+    cleanup = () => { alive = false; };
+    const result = await api('/api/setup').catch(() => null);
+    if (!alive || location.hash !== hash) return;
+    setup = result;
   }
+  if (m) { showLesson(m[1]); return; }
+  if (setup && !setup.model.ready && !setupSkipped) { showSetup(); return; }
   showHome();
 }
 window.addEventListener('hashchange', route);
@@ -114,7 +119,7 @@ function showSetup() {
       <p id="dlerror" class="error-text" hidden></p>
       <div><button class="btn solid" id="dlbtn">내려받기</button></div>
       <p id="skip" hidden><a href="#/">건너뛰고 이미 처리한 음원 보기</a></p>
-      ${setup && !setup.claude ? `<p class="note">번역에는 Claude Code가 필요해요. 설치하고 터미널에서 <code>claude</code>를 실행해 로그인해 두면
+      ${setup && !setup.translateOnPhone && !setup.claude ? `<p class="note">번역에는 Claude Code가 필요해요. 설치하고 터미널에서 <code>claude</code>를 실행해 로그인해 두면
          자동으로 번역이 붙습니다. 없어도 문장 반복은 쓸 수 있어요.</p>` : ''}
     </div>`;
 
@@ -191,7 +196,7 @@ function showHome() {
       <input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden>
       ${ICON.upload}
       <div class="drop-title"><span id="dropLang">${LANGS[upLang].name}</span> mp3 파일을 끌어다 놓거나 눌러서 고르세요</div>
-      <div class="drop-sub">음성 인식 → 문장 나누기 → 한국어 번역까지 자동으로 합니다</div>
+      <div class="drop-sub">${setup?.translateOnPhone ? '음성 인식과 문장 나누기는 PC에서, 한국어 번역은 아이폰에서 합니다' : '음성 인식 → 문장 나누기 → 한국어 번역까지 자동으로 합니다'}</div>
     </label>
     ${setup && !setup.model.ready ? `<div class="banner" style="margin-top:12px"><span class="msg">음성 인식 모델이 없어서 새 음원은 아직 올릴 수 없어요.</span>
       <button class="btn" id="toSetup">모델 내려받기</button></div>` : ''}
@@ -295,7 +300,7 @@ function showLesson(id) {
     $app.innerHTML = `<div class="working">
       <h2>${esc(st.label || '처리 중')}</h2>
       <div class="progress"><i style="width:${pct}%"></i></div>
-      <p>${pct}% · 문장 나누기가 끝나면 번역을 기다리지 않고 바로 들을 수 있어요.</p>
+      <p>${pct}% · 문장 나누기가 끝나면 바로 들을 수 있어요.</p>
       <p><a href="#/">목록으로</a></p></div>`;
     timer = setTimeout(poll, 1000);
   }
@@ -395,7 +400,7 @@ class Player {
           <span class="trim-group">끝 <button class="btn-sm" data-trim="end" data-d="-0.1">−0.1</button><button class="btn-sm" data-trim="end" data-d="0.1">+0.1</button></span>
           <span class="trim-range" id="range"></span>
         </div>
-        <div class="keys"><kbd>Space</kbd> 재생/정지 · <kbd>←</kbd> <kbd>→</kbd> 이전/다음 · <kbd>T</kbd> ${L.name} 공개/한국어/가리기 · <kbd>R</kbd> 처음부터</div>
+        <div class="keys"><kbd>Space</kbd> 재생/정지 · <kbd>←</kbd> <kbd>→</kbd> 이전/다음 · <kbd>T</kbd> ${L.name} 카드 전환 · <kbd>R</kbd> 처음부터</div>
         <div class="panel export-panel" id="exportPanel">
           <a class="btn" id="exportLink" download>아이폰용 레슨 내보내기</a>
           <span>아이폰으로 파일을 옮긴 뒤 앱에서 가져오세요.</span>
@@ -554,8 +559,12 @@ class Player {
     this.preloadNext();
   }
 
+  canShowKorean() {
+    return !setup?.translateOnPhone || Boolean(this.cur().ko);
+  }
+
   toggleLang() {
-    this.cardFace = { blurredEnglish: 'english', english: 'korean', korean: 'blurredEnglish' }[this.cardFace];
+    this.cardFace = { blurredEnglish: 'english', english: this.canShowKorean() ? 'korean' : 'blurredEnglish', korean: 'blurredEnglish' }[this.cardFace];
     this.renderCard();
   }
 
@@ -649,7 +658,9 @@ class Player {
     const el = this.el.banner;
     this.el.exportPanel.style.display = st.stage === 'done' ? '' : 'none';
     this.el.exportLink.href = `/api/lessons/${this.id}/export`;
-    if (st.stage === 'translate') {
+    if (setup?.translateOnPhone && st.stage === 'done' && this.S.some(s => !s.ko)) {
+      el.innerHTML = '<div class="banner"><span class="msg">아이폰용으로 내보낸 뒤 iOS 18 이상에서 가져오면 빈 문장이 한국어로 자동 번역돼요.</span></div>';
+    } else if (st.stage === 'translate') {
       el.innerHTML = `<div class="banner busy"><span class="msg">번역하는 중… ${Math.round((st.progress || 0) * 100)}% · 그동안 ${this.L.name}로 먼저 들을 수 있어요</span></div>`;
     } else if (st.stage === 'done' && st.error) {
       el.innerHTML = `<div class="banner"><span class="msg">번역하지 못했어요: ${esc(st.error)}</span>
@@ -670,7 +681,8 @@ class Player {
     const showKo = this.cardFace === 'korean';
     const blurred = this.cardFace === 'blurredEnglish';
     const L = this.L;
-    const action = blurred ? `${L.name} 공개` : showKo ? `${L.name} 가리기` : '한국어 보기';
+    const hideNext = showKo || !this.canShowKorean();
+    const action = blurred ? `${L.name} 공개` : hideNext ? `${L.name} 가리기` : '한국어 보기';
     el.pos.textContent = `${this.pos + 1} / ${this.order.length}`;
     el.lang.textContent = showKo ? 'KO' : L.badge;
     el.sentence.lang = showKo ? 'ko' : this.lang;
@@ -683,13 +695,13 @@ class Player {
     } else if (s.ko) {
       el.sentence.textContent = s.ko;
     } else {
-      el.sentence.textContent = this.status.stage === 'translate' ? '번역하는 중이에요…' : '번역이 아직 없어요';
+      el.sentence.textContent = this.status.stage === 'translate' ? '번역하는 중이에요…' : setup?.translateOnPhone ? '아이폰에서 가져오면 번역돼요' : '번역이 아직 없어요';
       el.sentence.classList.add('muted');
     }
-    el.hint.textContent = blurred ? `탭하면 ${L.name} 공개` : showKo ? `탭하면 ${L.name} 가리기` : '탭하면 한국어';
+    el.hint.textContent = blurred ? `탭하면 ${L.name} 공개` : hideNext ? `탭하면 ${L.name} 가리기` : '탭하면 한국어';
     const accessibleText = blurred ? `${L.name}가 가려져 있어요` : `${showKo ? '한국어' : L.name}, ${el.sentence.textContent}`;
     el.card.setAttribute('aria-label', `${this.pos + 1}번째 문장, ${accessibleText}. ${action}`);
-    el.langBtn.innerHTML = `<b>${blurred ? L.badge : showKo ? '가림' : '한'}</b>`;
+    el.langBtn.innerHTML = `<b>${blurred ? L.badge : hideNext ? '가림' : '한'}</b>`;
     el.langBtn.title = `${action} (T)`;
     el.langBtn.setAttribute('aria-label', action);
     el.prev.disabled = this.pos <= 0;
