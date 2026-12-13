@@ -75,13 +75,23 @@ struct LibraryView: View {
                                             .frame(width: 36)
                                         VStack(alignment: .leading, spacing: 5) {
                                             Text(entry.lesson.title).font(.headline).lineLimit(2)
+                                            if library.translationQueue.contains(entry.id) {
+                                                Text(library.translationQueue.first == entry.id ? "한국어 번역 중…" : "번역 대기 중")
+                                                    .font(.caption).foregroundStyle(.tint)
+                                            }
                                             Text(subtitle(entry))
                                                 .font(.caption).foregroundStyle(.secondary)
                                         }
                                         .padding(.vertical, 6)
                                     }
                                 }
-                                .contextMenu { moveMenu(for: entry) }
+                                .contextMenu {
+                                    if #available(iOS 18, *), !library.translationQueue.contains(entry.id),
+                                       !LessonTranslation.pending(in: entry.lesson).isEmpty {
+                                        Button("빠진 문장 번역하기") { library.enqueueTranslation(entry.id) }
+                                    }
+                                    moveMenu(for: entry)
+                                }
                             }
                             .onDelete { offsets in
                                 let ids = offsets.map { scopedEntries[$0].id }
@@ -378,7 +388,7 @@ private struct TransferHelpView: View {
         NavigationStack {
             List {
                 Section("1. PC에서 레슨 준비") {
-                    Text("음성 인식과 번역이 끝난 레슨을 열고 ‘아이폰용 레슨 내보내기’를 누르세요.")
+                    Text("음성 인식이 끝난 레슨을 열고 ‘아이폰용 레슨 내보내기’를 누르세요.")
                 }
                 Section("2. 아이폰으로 파일 옮기기") {
                     Text("Mac에서는 AirDrop으로 보내거나 iCloud Drive에 저장하세요. 다른 PC에서는 iCloud Drive 등으로 옮겨 ‘파일’ 앱에서 열 수 있게 해 주세요.")

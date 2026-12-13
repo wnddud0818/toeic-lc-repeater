@@ -21,6 +21,15 @@ class ExportTests(unittest.TestCase):
         self.folder = self.root / 'test-lesson'
         self.lesson = make_lesson(self.folder)
 
+    def test_windows_process_skips_translation(self):
+        with patch.object(server, 'os') as platform, patch.object(server.P, 'process') as process, \
+                patch.object(server.jobs, 'get', side_effect=[('process', 'lesson'), StopIteration]), \
+                patch.object(server.jobs, 'task_done'):
+            platform.name = 'nt'
+            with self.assertRaises(StopIteration):
+                server.worker()
+            self.assertIs(process.call_args[1].get('do_translate', True), False)
+
     def test_export_preserves_metadata_and_audio_with_valid_checksum(self):
         output = E.export_file(self.folder, self.root / 'export.lrlesson')
         data = output.read_bytes()

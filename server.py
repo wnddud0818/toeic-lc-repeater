@@ -46,7 +46,7 @@ def worker():
         log = lambda m, lid=lid: print('[%s] %s' % (lid, m), flush=True)
         try:
             if kind == 'process':
-                P.process(lid, log=log)
+                P.process(lid, do_translate=os.name != 'nt', log=log)
             else:
                 P.translate_lesson(lid, log=log)
         except Exception as e:
@@ -73,7 +73,10 @@ def resume_unfinished():
         if stage in ('queued', 'prepare', 'transcribe', 'segment'):
             jobs.put(('process', lid))
         elif stage == 'translate':
-            jobs.put(('translate', lid))
+            if os.name == 'nt':
+                P.set_status(P.lesson_dir(lid), 'done')
+            else:
+                jobs.put(('translate', lid))
 
 
 def lan_ip():
@@ -144,7 +147,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({
                 'model': downloader.state(),
                 'whisper': bool(P.WHISPER),
-                'claude': P.claude_bin(),
+                'translateOnPhone': os.name == 'nt',
+                'claude': None if os.name == 'nt' else P.claude_bin(),
             })
         m = re.match(r'^/api/lessons/([A-Za-z0-9_-]+)$', path)
         if m:
@@ -276,6 +280,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json({'id': lid}, 201)
 
     def retranslate(self, lid):
+        if os.name == 'nt':
+            return self.fail(409, '아이폰에서 레슨을 가져오면 번역됩니다.')
         if not os.path.isfile(os.path.join(P.lesson_dir(lid), 'lesson.json')):
             return self.fail(404, '없는 레슨')
         if read_status(lid).get('stage') not in ('done', 'error'):

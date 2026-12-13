@@ -45,8 +45,8 @@ struct PlayerView: View {
         .onChange(of: entry.lesson) { _, _ in
             let wasPlaying = player.isPlaying
             let keep = player.sentenceID
-            player.load(entry, audioURL: library.audioURL(for: entry.id), savedSentence: keep)
-            if wasPlaying { player.play(sentenceID: keep) }
+            let reloaded = player.load(entry, audioURL: library.audioURL(for: entry.id), savedSentence: keep)
+            if reloaded && wasPlaying { player.play(sentenceID: keep) }
         }
         .sheet(isPresented: $showingSentences) {
             NavigationStack {

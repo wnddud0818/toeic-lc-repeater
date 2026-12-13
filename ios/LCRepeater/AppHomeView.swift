@@ -1,6 +1,36 @@
 import SwiftUI
+import Translation
 import AVFoundation
 import UniformTypeIdentifiers
+
+@available(iOS 18, *)
+private struct ImportedTranslationTask: View {
+    @EnvironmentObject private var library: LessonLibrary
+    let entry: LibraryEntry
+
+    var body: some View {
+        Color.clear.translationTask(AppleLessonTranslator.configuration(for: entry.lesson.language)) { session in
+            await translate(session)
+        }
+    }
+
+    @MainActor private func translate(_ session: TranslationSession) async {
+        let id = entry.id
+        defer { library.finishTranslation(id) }
+        do {
+            if let error = await AppleLessonTranslator.unsupportedError(for: entry.lesson.language) { throw error }
+            try await session.prepareTranslation()
+            _ = try await AppleLessonTranslator.translateMissing(in: entry.lesson, session: session) { draft in
+                try Task.checkCancellation()
+                guard let current = library.entry(for: id) else { throw CancellationError() }
+                try library.updateLesson(id, LessonTranslation.mergeMissing(from: draft, into: current.lesson))
+            }
+        } catch {
+            guard library.entry(for: id) != nil else { return }
+            library.error = "‘\(entry.lesson.title)’ 레슨은 저장했지만 번역을 마치지 못했어요. 보관함에서 레슨을 길게 눌러 ‘빠진 문장 번역하기’를 선택하세요.\n\(error.localizedDescription)"
+        }
+    }
+}
 
 struct AppHomeView: View {
     @EnvironmentObject private var library: LessonLibrary
@@ -73,6 +103,12 @@ struct AppHomeView: View {
                         description: Text("기기에서 전사·번역하려면 iOS를 업데이트해 주세요. 컴퓨터에서 준비한 레슨은 지금도 가져올 수 있어요."))
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("닫기") { showingDevice = false } } }
                 }
+            }
+        }
+        .background {
+            if #available(iOS 18, *), let id = library.translationQueue.first,
+               let entry = library.entry(for: id) {
+                ImportedTranslationTask(entry: entry).id(id)
             }
         }
         .onOpenURL { url in

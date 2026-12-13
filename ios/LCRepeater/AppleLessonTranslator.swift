@@ -2,7 +2,7 @@ import Foundation
 import Translation
 
 /// Apple's on-device translation of a lesson's missing translations, shared by iPhone and Mac.
-@available(iOS 26.0, macOS 26.0, *)
+@available(iOS 18.0, macOS 26.0, *)
 enum AppleLessonTranslator {
     static func configuration(for language: StudyLanguage) -> TranslationSession.Configuration {
         let source = Locale.Language(identifier: language.rawValue)
@@ -28,11 +28,9 @@ enum AppleLessonTranslator {
     /// completed batch so a cancelled or failed run keeps the batches that already finished.
     @MainActor
     static func translateMissing(in lesson: Lesson, session: TranslationSession,
-                                 update: @MainActor (Lesson) -> Void) async throws -> Lesson {
+                                 update: @MainActor (Lesson) throws -> Void) async throws -> Lesson {
         var lesson = lesson
-        let pending = lesson.sentences.indices.filter {
-            lesson.sentences[$0].ko.isEmpty && !lesson.sentences[$0].en.trimmingCharacters(in: .whitespaces).isEmpty
-        }
+        let pending = LessonTranslation.pending(in: lesson)
         for offset in stride(from: 0, to: pending.count, by: 20) {
             try Task.checkCancellation()
             let indices = Array(pending[offset..<min(offset + 20, pending.count)])
@@ -46,7 +44,7 @@ enum AppleLessonTranslator {
                 return .init(id: id, text: response.targetText)
             }
             lesson = try LessonTranslation.applying(translations, to: lesson, ids: indices.map { lesson.sentences[$0].i })
-            update(lesson)
+            try update(lesson)
         }
         return lesson
     }

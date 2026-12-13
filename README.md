@@ -29,7 +29,8 @@ PC 처리와 아이폰 학습은 분리되어 있어, 가져온 뒤 PC를 켜 �
 Windows 10/11 64비트에서 `LC-Repeater-Setup-x64.exe`를 실행한다.
 FFmpeg·whisper-cli는 포함되어 있고, WebView2가 없으면 설치 중 준비한다.
 첫 실행 때 모델을 내려받으며, 데이터는 `%LOCALAPPDATA%\LC Repeater\`에 저장된다.
-설치·번역 준비·빌드·검증 범위는 [Windows 앱 안내](docs/windows.md)를 참고한다.
+Windows에서는 Claude 없이 전사·문장 분리까지만 한다. 내보낸 레슨은 iOS 18 이상에서 가져올 때 Apple 번역으로 빈 번역만 채운다.
+설치·빌드·검증 범위는 [Windows 앱 안내](docs/windows.md)를 참고한다.
 
 ## 네이티브 맥 앱으로 쓰기 (macOS 26+, Apple Silicon)
 

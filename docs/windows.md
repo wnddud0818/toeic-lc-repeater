@@ -8,9 +8,9 @@ Windows 10 1903 이상 / Windows 11의 Intel·AMD 64비트(x64) PC용이다.
 2. WebView2 Runtime이 없다면 설치 프로그램이 Microsoft의 공식 설치 도구를 실행한다. 이 경우 인터넷 연결이 필요하다.
 3. 시작 메뉴에서 **LC Repeater**를 연다. 첫 실행 때 음성 인식 모델(약 547MB)을 받는다.
 4. MP3·M4A·WAV 등의 음원을 올리면 문장별로 나눠 반복해서 들을 수 있다. FFmpeg와 whisper-cli는 앱에 포함된다.
-5. 한국어 번역을 쓰려면 [Claude Code의 Windows 설치 안내](https://code.claude.com/docs/en/setup)를 따라 설치하고 터미널에서 로그인한다. 설치 후 앱을 다시 열면 된다. 번역 없이도 영어 반복 학습은 쓸 수 있다.
+5. Windows에서는 Claude 설치·로그인 없이 음성 인식과 문장 분리까지만 합니다. **아이폰용 레슨 내보내기** 후 iOS 18 이상에서 가져오면 Apple 번역이 영어·일본어 원문에 한국어 번역을 붙입니다. 처음에는 언어팩 다운로드 승인이 필요할 수 있습니다.
 
-영어 블러 → 영어 공개 → 한국어 → 다시 블러 전환과 **아이폰용 레슨 내보내기**도 제공한다.
+번역이 없는 카드는 원문 공개와 가리기만 전환합니다. 기존 번역은 유지됩니다.
 윈도우의 iCloud Drive 등으로 `.lrlesson` 파일을 아이폰에 옮겨 iOS 앱에서 가져오면 된다.
 
 데이터·모델·로그·WebView 설정은 `%LOCALAPPDATA%\LC Repeater\`에 저장한다.
