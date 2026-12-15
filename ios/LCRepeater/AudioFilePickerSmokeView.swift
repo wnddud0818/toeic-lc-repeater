@@ -9,18 +9,22 @@ struct AudioFilePickerSmokeView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Button("음원 선택하기") {
-                #if targetEnvironment(simulator)
-                let file = documents.appendingPathComponent("토익 회귀.mp3")
-                if !FileManager.default.fileExists(atPath: file.path), let tone = NSDataAsset(name: "CloudPickerTone") {
-                    do { try tone.data.write(to: file, options: .atomic) }
-                    catch { result = error.localizedDescription; return }
-                }
-                #endif
-                showingPicker = true
-            }
+            Button("음원 선택하기") { showingPicker = true }
                 .accessibilityIdentifier("picker-smoke.open")
             Text(result).accessibilityIdentifier("picker-smoke.result")
+        }
+        .onAppear {
+            #if targetEnvironment(simulator)
+            guard CommandLine.arguments.contains("--prepare-picker-file") else { return }
+            let file = documents.appendingPathComponent("토익 회귀.mp3")
+            do {
+                if !FileManager.default.fileExists(atPath: file.path), let tone = NSDataAsset(name: "CloudPickerTone") {
+                    try tone.data.write(to: file, options: .atomic)
+                }
+                let bytes = try Data(contentsOf: file)
+                result = bytes.isEmpty ? "빈 MP3" : "MP3 준비 완료"
+            } catch { result = error.localizedDescription }
+            #endif
         }
         .background {
             AudioFilePicker(isPresented: $showingPicker, initialDirectory: documents) { urls in

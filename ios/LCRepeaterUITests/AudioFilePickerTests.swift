@@ -4,7 +4,20 @@ final class AudioFilePickerTests: XCTestCase {
     @MainActor
     func testMP3SelectionClosesPickerAndDecodesAudio() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--smoke-audio-picker", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        let args = ["--smoke-audio-picker", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        #if targetEnvironment(simulator)
+        // As in the simctl flow, install and verify the file before the picker launch.
+        app.launchArguments = args + ["--prepare-picker-file"]
+        app.launch()
+        let ready = app.staticTexts["picker-smoke.result"]
+        let seeded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "MP3 준비 완료"), object: ready)
+        guard XCTWaiter.wait(for: [seeded], timeout: 10) == .completed else {
+            XCTFail("MP3 준비 실패: \(app.debugDescription)")
+            return
+        }
+        app.terminate()
+        #endif
+        app.launchArguments = args
         app.launch()
         app.buttons["picker-smoke.open"].tap()
         let file = app.cells.matching(NSPredicate(format: "label CONTAINS %@", "토익 회귀")).firstMatch
