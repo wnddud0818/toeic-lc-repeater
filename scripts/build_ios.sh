@@ -17,7 +17,7 @@ if tuple(map(int, sys.argv[1].split('.')[:2])) < (27, 1):
           '이 SDK로 만든 앱은 안쪽 화면 가운데에 작게 표시됩니다.', file=sys.stderr)
 PY
 python3 scripts/generate_ios_project.py --check
-LCR_BUNDLE_ID="${LCR_BUNDLE_ID:-com.firstghrn.lcrepeater.ios}"
+LCR_BUNDLE_ID="${LCR_BUNDLE_ID:-com.wnddud0818.RepeatPlayer}"
 mkdir -p dist
 xcodebuild -project ios/LCRepeater.xcodeproj -scheme LCRepeater \
   -configuration Release -destination 'generic/platform=iOS' \

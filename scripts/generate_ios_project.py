@@ -79,7 +79,7 @@ def generate():
                 settings.update({'CLANG_ENABLE_MODULES': 'YES', 'CLANG_ENABLE_OBJC_ARC': 'YES',
                                  'ENABLE_USER_SCRIPT_SANDBOXING': 'YES', 'SWIFT_STRICT_CONCURRENCY': 'targeted'})
             elif level == 'target':
-                settings.update({'PRODUCT_BUNDLE_IDENTIFIER': 'com.firstghrn.lcrepeater.ios',
+                settings.update({'PRODUCT_BUNDLE_IDENTIFIER': 'com.wnddud0818.RepeatPlayer',
                                  'PRODUCT_NAME': 'LCRepeater', 'INFOPLIST_FILE': 'LCRepeater/Info.plist',
                                  'GENERATE_INFOPLIST_FILE': 'NO', 'CODE_SIGN_STYLE': 'Automatic',
                                  'ASSETCATALOG_COMPILER_APPICON_NAME': 'AppIcon', 'TARGETED_DEVICE_FAMILY': '1,2',
@@ -107,7 +107,7 @@ def generate():
                 if configuration == 'Debug':
                     settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = 'DEBUG'
             else:
-                settings.update({'PRODUCT_BUNDLE_IDENTIFIER': 'com.firstghrn.lcrepeater.ios.uitests',
+                settings.update({'PRODUCT_BUNDLE_IDENTIFIER': 'com.wnddud0818.RepeatPlayer.uitests',
                                  'PRODUCT_NAME': 'LCRepeaterUITests', 'GENERATE_INFOPLIST_FILE': 'YES',
                                  'CODE_SIGN_STYLE': 'Automatic', 'TEST_TARGET_NAME': 'LCRepeater',
                                  'TARGETED_DEVICE_FAMILY': '1,2',
