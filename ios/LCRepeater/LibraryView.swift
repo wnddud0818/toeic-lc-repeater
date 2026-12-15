@@ -223,7 +223,15 @@ struct LibraryView: View {
     /// Used only by the simulator CI, with synthetic audio created by Python.
     private func runImportSmokeTest() async {
         guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
-        await library.importArchive(at: documents.appendingPathComponent("contract.lrlesson"))
+        let fixture = documents.appendingPathComponent("contract.lrlesson")
+        #if targetEnvironment(simulator)
+        // Cloud test runners install a fresh sandbox without the local simctl seed.
+        if !FileManager.default.fileExists(atPath: fixture.path), let asset = NSDataAsset(name: "CloudLesson") {
+            do { try asset.data.write(to: fixture, options: .atomic) }
+            catch { library.error = error.localizedDescription; return }
+        }
+        #endif
+        await library.importArchive(at: fixture)
         if let entry = library.entries.first {
             player.load(entry, audioURL: library.audioURL(for: entry.id), savedSentence: 2)
             selectedLessonID = entry.id
