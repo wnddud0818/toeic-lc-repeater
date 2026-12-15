@@ -9,7 +9,16 @@ struct AudioFilePickerSmokeView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Button("음원 선택하기") { showingPicker = true }
+            Button("음원 선택하기") {
+                #if targetEnvironment(simulator)
+                let file = documents.appendingPathComponent("토익 회귀.mp3")
+                if !FileManager.default.fileExists(atPath: file.path), let tone = NSDataAsset(name: "CloudPickerTone") {
+                    do { try tone.data.write(to: file, options: .atomic) }
+                    catch { result = error.localizedDescription; return }
+                }
+                #endif
+                showingPicker = true
+            }
                 .accessibilityIdentifier("picker-smoke.open")
             Text(result).accessibilityIdentifier("picker-smoke.result")
         }
