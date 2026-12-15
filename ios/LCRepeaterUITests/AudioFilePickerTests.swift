@@ -6,7 +6,7 @@ final class AudioFilePickerTests: XCTestCase {
         let app = XCUIApplication()
         let args = ["--smoke-audio-picker", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         #if targetEnvironment(simulator)
-        // As in the simctl flow, install and verify the file before the picker launch.
+        // Keep the prepared directory alive for the same picker session.
         app.launchArguments = args + ["--prepare-picker-file"]
         app.launch()
         let ready = app.staticTexts["picker-smoke.result"]
@@ -15,13 +15,16 @@ final class AudioFilePickerTests: XCTestCase {
             XCTFail("MP3 준비 실패: \(app.debugDescription)")
             return
         }
-        app.terminate()
-        #endif
+        #else
         app.launchArguments = args
         app.launch()
+        #endif
         app.buttons["picker-smoke.open"].tap()
         let file = app.cells.matching(NSPredicate(format: "label CONTAINS %@", "토익 회귀")).firstMatch
-        XCTAssertTrue(file.waitForExistence(timeout: 20), app.debugDescription)
+        guard file.waitForExistence(timeout: 20) else {
+            XCTFail("MP3 not listed: \(app.debugDescription)")
+            return
+        }
         XCTAssertTrue(file.isEnabled)
         // Tap the file icon; the middle of an icon-mode cell is its filename.
         file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
