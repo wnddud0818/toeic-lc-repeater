@@ -70,7 +70,7 @@ open ios/LCRepeater.xcodeproj
 2. `LC-Repeater-unsigned.ipa`를 가져온다.
 3. 해당 인증서로 서명하고 설치한다.
 
-기본 Bundle ID는 `com.firstghrn.lcrepeater.ios`다. 프로파일의 App ID/허용 권한과 일치해야 한다. 명시적 App ID가 다른 경우 Feather에서 맞추거나 아래처럼 빌드한다. 앱 업데이트 때에는 Bundle ID를 유지한다. Team/프로파일 변경에 따른 기존 데이터 유지 여부는 기기에서 확인하고 원본 레슨 파일을 별도로 보관한다.
+기본 Bundle ID는 `com.wnddud0818.RepeatPlayer`다. 프로파일의 App ID/허용 권한과 일치해야 한다. 명시적 App ID가 다른 경우 Feather에서 맞추거나 아래처럼 빌드한다. 앱 업데이트 때에는 Bundle ID를 유지한다. Team/프로파일 변경에 따른 기존 데이터 유지 여부는 기기에서 확인하고 원본 레슨 파일을 별도로 보관한다.
 
 ```bash
 LCR_BUNDLE_ID=com.example.myrepeater bash scripts/build_ios.sh
