@@ -142,6 +142,19 @@ final class PlayerLayoutStateTests: XCTestCase {
         app.navigationBars["구간 조절"].buttons["취소"].tap()
     }
 
+    @MainActor
+    func testSavedLessonOpensLibraryOnRelaunch() {
+        let app = launchPlayer()
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        let row = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "오프라인")
+        ).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["어디에서 시작할까요?"].exists)
+    }
+
     // MARK: Helpers
 
     @MainActor

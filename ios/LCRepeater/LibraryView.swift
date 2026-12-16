@@ -115,7 +115,13 @@ struct LibraryView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     HStack {
-                        if let onStart { Button("시작 화면", systemImage: "house") { onStart() } }
+                        if let onStart {
+                            if library.entries.isEmpty {
+                                Button("시작 화면", systemImage: "house", action: onStart)
+                            } else {
+                                Button("기기에서 시작하기", systemImage: "iphone.gen3", action: onStart)
+                            }
+                        }
                         Button("옮기는 방법", systemImage: "questionmark.circle") { showingHelp = true }
                     }
                 }

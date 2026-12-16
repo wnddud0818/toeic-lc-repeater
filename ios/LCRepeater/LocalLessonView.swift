@@ -55,7 +55,7 @@ struct LocalLessonView: View {
                     Section {
                         Label(availabilityError, systemImage: "info.circle")
                         Button("다시 확인") { Task { await checkAvailability() } }
-                        Button("시작 화면으로") { dismiss() }
+                        Button("돌아가기") { dismiss() }
                     }
                 } else {
                     Section {
