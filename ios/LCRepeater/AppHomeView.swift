@@ -35,7 +35,8 @@ private struct ImportedTranslationTask: View {
 struct AppHomeView: View {
     @EnvironmentObject private var library: LessonLibrary
     @EnvironmentObject private var player: RepeaterPlayer
-    @State private var showingLibrary = false
+    @State private var browsingEmptyLibrary = false
+    private var showingLibrary: Bool { !library.entries.isEmpty || browsingEmptyLibrary }
     @State private var showingDevice = false
     @State private var openLessonID: UUID?
     @State private var incomingAudio: URL?
@@ -49,7 +50,11 @@ struct AppHomeView: View {
             if showingLibrary {
                 LibraryView(openLessonID: openLessonID, onStart: {
                     openLessonID = nil
-                    showingLibrary = false
+                    if library.entries.isEmpty {
+                        browsingEmptyLibrary = false
+                    } else {
+                        showingDevice = true
+                    }
                 })
             } else {
                 NavigationStack {
@@ -64,16 +69,10 @@ struct AppHomeView: View {
                             choice("컴퓨터에서 불러오기", subtitle: "PC·Mac에서 준비한 .lrlesson 파일 가져오기",
                                    icon: "desktopcomputer.and.arrow.down") {
                                 openLessonID = nil
-                                showingLibrary = true
+                                browsingEmptyLibrary = library.entries.isEmpty
                             }
                             choice("기기에서 시작하기", subtitle: "영어·일본어 음원을 전사하고 한국어로 번역하기",
                                    icon: "iphone.gen3") { showingDevice = true }
-                            if !library.entries.isEmpty {
-                                Button("내 레슨 \(library.entries.count)개 보기", systemImage: "books.vertical") {
-                                    openLessonID = nil
-                                    showingLibrary = true
-                                }.padding(.top, 4)
-                            }
                             Text("기기에서 시작하기는 iOS 26 이상과 전사 지원 기기가 필요해요.")
                                 .font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
                         }
@@ -95,7 +94,6 @@ struct AppHomeView: View {
                                 onBusyChange: { deviceBusy = $0 }) { id in
                     openLessonID = id
                     showingDevice = false
-                    showingLibrary = true
                 }
             } else {
                 NavigationStack {
@@ -111,6 +109,10 @@ struct AppHomeView: View {
                 ImportedTranslationTask(entry: entry).id(id)
             }
         }
+        .onChange(of: library.entries.isEmpty) { _, empty in
+            if !empty { browsingEmptyLibrary = false }
+            else { openLessonID = nil }
+        }
         .onOpenURL { url in
             guard url.isFileURL else { return }
             if !LessonArchive.isLessonFile(url) {
@@ -121,7 +123,7 @@ struct AppHomeView: View {
                 incomingError = "기기에서 만들기 화면을 닫은 뒤 레슨 파일을 다시 열어 주세요."
                 return
             }
-            showingLibrary = true
+            browsingEmptyLibrary = library.entries.isEmpty
             Task { await library.importArchive(at: url) }
         }
         .overlay {
@@ -143,7 +145,7 @@ struct AppHomeView: View {
         }
         .task {
             #if DEBUG
-            if CommandLine.arguments.contains("--smoke-test") { showingLibrary = true }
+            if CommandLine.arguments.contains("--smoke-test") { browsingEmptyLibrary = library.entries.isEmpty }
             if CommandLine.arguments.contains("--smoke-device-screen") { showingDevice = true }
             if CommandLine.arguments.contains("--smoke-local-test") { await runLocalFixtureSmokeTest() }
             #endif
@@ -238,7 +240,6 @@ struct AppHomeView: View {
             }
             report["saved_sentence"] = library.savedSentence(for: entry.id) ?? 0
             openLessonID = entry.id
-            showingLibrary = true
         } catch {
             report["error"] = error.localizedDescription
             report["diagnostic"] = String(reflecting: error)
