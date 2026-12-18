@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "snapshotDate": "2026-12-18",
+  "project": "toeic-lc-repeater",
+  "platform": "IOS",
+  "identity": {
+    "name": "Repeat Player - 반복듣기앱",
+    "bundleId": "com.wnddud0818.RepeatPlayer",
+    "sku": "REPEATPLAYER-IOS-001",
+    "primaryLocale": "ko"
+  },
+  "snapshot": {
+    "appStoreVersion": "1.0",
+    "state": "PREPARE_FOR_SUBMISSION",
+    "localMarketingVersion": "0.3.4",
+    "betaAppLocalizationCount": 0
+  },
+  "locale": "ko",
+  "draft": {
+    "primaryCategory": "EDUCATION",
+    "appInfoLocalization": {
+      "subtitle": "영어·일본어 문장별 구간 반복 재생",
+      "privacyPolicyUrl": "https://apps.wnddud.org/repeatplayer/privacy/"
+    },
+    "appStoreVersionLocalization": {
+      "description": "음원에서 연습하고 싶은 문장만 골라 원하는 횟수만큼 반복하세요. 원문을 가리고 귀로 먼저 들은 뒤, 카드를 눌러 원문과 한국어 번역을 확인할 수 있습니다.\n\n• 문장별 반복 재생과 마지막 학습 위치 저장\n• 폴더별 레슨 관리와 기존 레슨 파일 가져오기\n• 지원 기기에서 영어·일본어 음원을 문장으로 나누고 한국어로 번역\n\n기존 레슨은 iOS 17 이상에서 가져올 수 있습니다. 기기에서 새 레슨을 만들려면 iOS 26 이상 지원 기기가 필요하며, 처음에는 언어 모델 다운로드를 위해 인터넷 연결이 필요할 수 있습니다.",
+      "promotionalText": "잘 들리지 않는 문장을 골라 여러 번 듣고, 준비가 되면 원문과 한국어 번역을 차례로 확인하세요.",
+      "keywords": "구간반복,듣기연습,반복청취,일본어,영어듣기,쉐도잉,문장학습"
+    },
+    "betaAppLocalization": {
+      "description": "영어·일본어 음원을 문장별로 반복하고 원문과 한국어 번역을 확인하는 플레이어입니다. 기존 레슨 가져오기와 지원 기기의 새 레슨 생성을 시험해 주세요.",
+      "feedbackEmail": "support@wnddud.org"
+    },
+    "betaBuildLocalization": {
+      "whatsNew": "① 기존 레슨을 가져와 한 문장을 세 번 반복하고 다음 문장으로 이동하세요. ② 카드를 눌러 원문과 번역을 확인하고 재실행 후 위치를 확인하세요. ③ iOS 26 이상 지원 기기는 직접 녹음해 둔 영어 또는 일본어 파일로 레슨을 만들어 구간 경계를 확인하세요."
+    },
+    "betaAppReviewDetail": {
+      "notes": "On a supported iOS 26+ device, choose 기기에서 시작하기, select English or Japanese and import a short spoken audio file from Files. Allow Apple language model downloads if prompted. Select a sentence, set repeats and tap the card to reveal text and translation. On older devices use 컴퓨터에서 불러오기 with a .lrlesson file."
+    },
+    "appStoreReviewDetail": {
+      "notes": "On a supported iOS 26+ device, choose 기기에서 시작하기, select English or Japanese and import a short spoken audio file from Files. Allow Apple language model downloads if prompted. Select a sentence, set repeats and tap the card to reveal text and translation. On older devices use 컴퓨터에서 불러오기 with a .lrlesson file."
+    },
+    "extras": {}
+  },
+  "assets": {
+    "iphone": [
+      "store/ko-KR/iphone-6.9/01-LCRepeater.jpg",
+      "store/ko-KR/iphone-6.9/02-LCRepeater.jpg",
+      "store/ko-KR/iphone-6.9/03-LCRepeater.jpg"
+    ],
+    "missing": [
+      "ipad13"
+    ]
+  },
+  "manualReview": {
+    "supportUrl": null,
+    "copyright": null,
+    "reviewContact": null,
+    "demoAccountRequired": null,
+    "price": null,
+    "territories": null,
+    "excludedTerritories": [],
+    "contentRights": null,
+    "ageRating": null,
+    "privacyAnswers": null,
+    "exportCompliance": null,
+    "build": null,
+    "specificChecks": "선택 파일·전사·번역은 기기 내 처리. Apple 언어 모델 다운로드와 PC 프로그램 구분. 배포권 있는 짧은 음원과 .lrlesson 심사 자료 준비. 시험 브랜드·공식 제휴·내장 강의 주장 금지."
+  },
+  "instructions": "APP_STORE_CONNECT.md"
+}
