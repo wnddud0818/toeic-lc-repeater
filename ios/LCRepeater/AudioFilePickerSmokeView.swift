@@ -41,7 +41,14 @@ struct AudioFilePickerSmokeView: View {
                 UserDefaults.standard.set(id, forKey: fixtureKey)
                 try manager.createDirectory(at: staging, withIntermediateDirectories: false)
                 try bytes.write(to: staging.appendingPathComponent(fixtureName))
-                try manager.moveItem(at: staging, to: folder)
+                // Let the Files provider observe the move before the system picker opens.
+                var coordinationError: NSError?
+                var moveError: Error?
+                NSFileCoordinator().coordinate(writingItemAt: folder, options: [], error: &coordinationError) { target in
+                    do { try manager.moveItem(at: staging, to: target) }
+                    catch { moveError = error }
+                }
+                if let error = coordinationError ?? (moveError as NSError?) { throw error }
                 guard try Data(contentsOf: folder.appendingPathComponent(fixtureName)) == bytes else {
                     try cleanupFixture()
                     result = "MP3 불일치"
