@@ -54,7 +54,16 @@ struct AudioFilePickerSmokeView: View {
                     result = "MP3 불일치"
                     return
                 }
-                fixtureDirectory = folder
+                if NSDataAsset(name: "CloudPickerTone") != nil {
+                    // Files on recent simulators opens the container root even for a nested
+                    // directoryURL. Expose the exact same fixture there without overwriting
+                    // any existing file. Keep the original for identity-checked cleanup.
+                    let visible = documents.appendingPathComponent("\(id) \(fixtureName)")
+                    try manager.linkItem(at: folder.appendingPathComponent(fixtureName), to: visible)
+                    fixtureDirectory = documents
+                } else {
+                    fixtureDirectory = folder
+                }
                 result = "MP3 준비 완료"
             } catch {
                 try? cleanupFixture()
@@ -85,6 +94,13 @@ struct AudioFilePickerSmokeView: View {
         guard let id = defaults.string(forKey: fixtureKey), UUID(uuidString: id)?.uuidString == id else {
             defaults.removeObject(forKey: fixtureKey)
             return
+        }
+        let visible = documents.appendingPathComponent("\(id) \(fixtureName)")
+        let original = documents.appendingPathComponent(id).appendingPathComponent(fixtureName)
+        var first = stat(), second = stat()
+        if lstat(original.path, &first) == 0, lstat(visible.path, &second) == 0,
+           first.st_dev == second.st_dev, first.st_ino == second.st_ino {
+            try FileManager.default.removeItem(at: visible)
         }
         // A killed preparation can leave the UUID on either side of the move.
         for root in [FileManager.default.temporaryDirectory, documents] {
