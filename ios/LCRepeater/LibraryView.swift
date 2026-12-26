@@ -109,7 +109,7 @@ struct LibraryView: View {
                     }
                 }
             }
-            .navigationTitle(scope == .all ? "LC Repeater" : scopeTitle)
+            .navigationTitle(scope == .all ? "Repeat Player" : scopeTitle)
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 440)
             .modifier(FolderPromptAlert(prompt: $folderPrompt) { folder in scopeRaw = LibraryScope.folder(folder.id).rawValue })
             .toolbar {
@@ -137,6 +137,8 @@ struct LibraryView: View {
                         Divider()
                         Button("새 폴더…", systemImage: "folder.badge.plus") { folderPrompt = .create(moving: []) }
                         Button("폴더 관리…", systemImage: "folder.badge.gearshape") { showingFolders = true }
+                        Divider()
+                        Link("개인정보처리방침", destination: URL(string: "https://apps.wnddud.org/repeatplayer/privacy/")!)
                     } label: {
                         Label("폴더", systemImage: scope == .all ? "folder" : "folder.fill")
                     }

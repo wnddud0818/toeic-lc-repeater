@@ -75,11 +75,13 @@ struct AppHomeView: View {
                                    icon: "iphone.gen3") { showingDevice = true }
                             Text("기기에서 시작하기는 iOS 26 이상과 전사 지원 기기가 필요해요.")
                                 .font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
+                            Link("개인정보처리방침", destination: URL(string: "https://apps.wnddud.org/repeatplayer/privacy/")!)
+                                .font(.footnote).frame(minHeight: 44)
                         }
                         .frame(maxWidth: 580, alignment: .leading)
                         .padding(24).frame(maxWidth: .infinity)
                     }
-                    .navigationTitle("LC Repeater").navigationBarTitleDisplayMode(.inline)
+                    .navigationTitle("Repeat Player").navigationBarTitleDisplayMode(.inline)
                 }
             }
         }
