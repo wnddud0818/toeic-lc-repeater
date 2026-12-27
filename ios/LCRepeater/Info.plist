@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
     <key>CFBundleDevelopmentRegion</key><string>ko</string>
-    <key>CFBundleDisplayName</key><string>LC Repeater</string>
+    <key>CFBundleDisplayName</key><string>Repeat Player</string>
     <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
@@ -25,7 +25,7 @@
     <key>LSSupportsOpeningDocumentsInPlace</key><true/>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>CFBundleDocumentTypes</key><array><dict>
-        <key>CFBundleTypeName</key><string>LC Repeater Lesson</string>
+        <key>CFBundleTypeName</key><string>Repeat Player Lesson</string>
         <key>CFBundleTypeRole</key><string>Viewer</string>
         <key>LSHandlerRank</key><string>Owner</string>
         <key>LSItemContentTypes</key><array><string>com.firstghrn.lcrepeater.lesson</string></array>
@@ -42,7 +42,7 @@
     </dict></array>
     <key>UTExportedTypeDeclarations</key><array><dict>
         <key>UTTypeIdentifier</key><string>com.firstghrn.lcrepeater.lesson</string>
-        <key>UTTypeDescription</key><string>LC Repeater Lesson</string>
+        <key>UTTypeDescription</key><string>Repeat Player Lesson</string>
         <key>UTTypeConformsTo</key><array><string>public.data</string></array>
         <key>UTTypeTagSpecification</key><dict>
             <key>public.filename-extension</key><array><string>lrlesson</string><string>lcrlesson</string></array>

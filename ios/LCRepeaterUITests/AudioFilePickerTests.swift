@@ -6,21 +6,36 @@ final class AudioFilePickerTests: XCTestCase {
         let app = XCUIApplication()
         let args = ["--smoke-audio-picker", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         #if targetEnvironment(simulator)
-        // Keep the prepared directory alive for the same picker session.
+        // Register a fresh file with the simulator’s Files provider. A direct write
+        // into the app sandbox can leave the document picker showing an empty folder.
         app.launchArguments = args + ["--prepare-picker-file"]
         app.launch()
+        let save = app.buttons.matching(NSPredicate(format: "label IN %@", ["Save", "저장"])).firstMatch
+        guard save.waitForExistence(timeout: 60) else {
+            XCTFail("Exporter not shown: \(app.debugDescription)")
+            return
+        }
+        let back = app.buttons["BackButton"]
+        if back.exists && ["On My iPhone", "나의 iPhone", "On My iPad", "나의 iPad"].contains(back.label) {
+            back.tap()
+        }
+        save.tap()
         let ready = app.staticTexts["picker-smoke.result"]
-        let seeded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "MP3 준비 완료"), object: ready)
-        guard XCTWaiter.wait(for: [seeded], timeout: 10) == .completed else {
+        let prefix = "MP3 준비 완료: "
+        let seeded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", prefix), object: ready)
+        guard XCTWaiter.wait(for: [seeded], timeout: 20) == .completed else {
             XCTFail("MP3 준비 실패: \(app.debugDescription)")
             return
         }
+        let name = String(ready.label.dropFirst(prefix.count))
+        XCTAssertTrue(name.hasPrefix("토익 회귀 "))
         #else
+        let name = "토익 회귀"
         app.launchArguments = args
         app.launch()
         #endif
         app.buttons["picker-smoke.open"].tap()
-        let file = app.cells.matching(NSPredicate(format: "label CONTAINS %@", "토익 회귀")).firstMatch
+        let file = app.cells.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         guard file.waitForExistence(timeout: 20) else {
             XCTFail("MP3 not listed: \(app.debugDescription)")
             return
@@ -33,7 +48,7 @@ final class AudioFilePickerTests: XCTestCase {
         if open.waitForExistence(timeout: 2), open.isHittable { open.tap() }
         let imported = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "가져오기 확인:")).firstMatch
         XCTAssertTrue(imported.waitForExistence(timeout: 20), app.debugDescription)
-        XCTAssertTrue(imported.label.contains("토익 회귀"))
+        XCTAssertTrue(imported.label.contains(name))
         XCTAssertTrue(app.buttons["picker-smoke.open"].isHittable)
     }
 
@@ -44,7 +59,11 @@ final class AudioFilePickerTests: XCTestCase {
         app.launch()
         app.buttons["picker-smoke.open"].tap()
         let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "취소"])).firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 20), app.debugDescription)
+        // A new simulator may still be starting the out-of-process Files UI.
+        guard cancel.waitForExistence(timeout: 60) else {
+            XCTFail("Cancel unavailable: \(app.debugDescription)")
+            return
+        }
         cancel.tap()
         XCTAssertTrue(app.buttons["picker-smoke.open"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["picker-smoke.result"].label, "선택 전")

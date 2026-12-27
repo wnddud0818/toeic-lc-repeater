@@ -410,7 +410,7 @@ private struct TransferHelpView: View {
                     Text("Mac에서는 AirDrop으로 보내거나 iCloud Drive에 저장하세요. 다른 PC에서는 iCloud Drive 등으로 옮겨 ‘파일’ 앱에서 열 수 있게 해 주세요.")
                 }
                 Section("3. 레슨 가져오기") {
-                    Text("LC Repeater의 ‘가져오기’에서 .lrlesson 파일(예전 .lcrlesson도 가능)을 선택하세요. ‘파일’ 앱의 공유 메뉴에서 LC Repeater로 열어도 돼요.")
+                    Text("Repeat Player의 ‘가져오기’에서 .lrlesson 파일(예전 .lcrlesson도 가능)을 선택하세요. ‘파일’ 앱의 공유 메뉴에서 Repeat Player로 열어도 돼요.")
                 }
                 Section("가져온 뒤에는") {
                     Text("음원과 문장이 아이폰에 복사돼요. 맥이나 인터넷 연결 없이 학습할 수 있고, 반복 횟수·쉼·속도를 앱에서 바꿀 수 있어요.")

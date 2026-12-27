@@ -309,7 +309,7 @@ final class RepeaterPlayer: ObservableObject {
         guard let lesson, let currentSentence else { return }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: currentSentence.en,
-            MPMediaItemPropertyArtist: "LC Repeater",
+            MPMediaItemPropertyArtist: "Repeat Player",
             MPMediaItemPropertyAlbumTitle: lesson.title,
             MPMediaItemPropertyPlaybackDuration: currentSentence.duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
