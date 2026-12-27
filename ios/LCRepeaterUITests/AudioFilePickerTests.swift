@@ -15,9 +15,31 @@ final class AudioFilePickerTests: XCTestCase {
             XCTFail("Exporter not shown: \(app.debugDescription)")
             return
         }
-        let back = app.buttons["BackButton"]
-        if back.exists && ["On My iPhone", "나의 iPhone", "On My iPad", "나의 iPad"].contains(back.label) {
-            back.tap()
+        // Import shows the device root. Confirm we really left the app's own
+        // folder before saving: the Save button stays visible during navigation.
+        let container = app.cells.matching(NSPredicate(
+            format: "label BEGINSWITH %@", "Repeat Player")).firstMatch
+        if !container.waitForExistence(timeout: 4) {
+            let parent = app.buttons.matching(NSPredicate(
+                format: "label IN %@ OR identifier == 'BackButton' OR identifier == 'DOC.navBarButton.backInHistory'",
+                ["On My iPhone", "나의 iPhone", "On My iPad", "나의 iPad", "Back", "뒤로"])).firstMatch
+            guard parent.waitForExistence(timeout: 12), parent.isHittable else {
+                XCTFail("Cannot navigate to the local Files directory: \(app.debugDescription)")
+                return
+            }
+            parent.tap()
+        }
+        guard container.waitForExistence(timeout: 30) else {
+            XCTFail("Local Files directory not loaded: \(app.debugDescription)")
+            return
+        }
+        let usable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "isEnabled == true AND isHittable == true"),
+            object: save
+        )
+        guard XCTWaiter.wait(for: [usable], timeout: 20) == .completed else {
+            XCTFail("File export unavailable: \(app.debugDescription)")
+            return
         }
         save.tap()
         let ready = app.staticTexts["picker-smoke.result"]
